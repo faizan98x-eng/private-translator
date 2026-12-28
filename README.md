@@ -39,7 +39,7 @@ You need Chrome 138 or newer on a computer.
 
 ## Use
 
-- **文A bubble:** translate. Drag it anywhere you like.
+- **文A bubble:** translate. Drag it anywhere you like. It stays there after a refresh.
 - **⚙ bubble:** choose languages, such as **English to Arabic** or **Chinese to English**,
   or let it detect the language. Each WhatsApp chat and each website keeps its own choice.
 - **Turn on button:** appears when Chrome needs one click before it downloads a language.
@@ -49,7 +49,8 @@ You need Chrome 138 or newer on a computer.
 - **No data taken.** The extension has no server, no analytics and no network requests.
 - **Your text is never saved.**
 - **What is saved, only on your computer:** your language choices, stored under scrambled
-  codes instead of chat or site names, and the random value used to make those codes.
+  codes instead of chat or site names, the random value used to make those codes, and
+  where you put the bubble on the screen.
 - **Chrome itself** downloads language packs from the internet when they are first needed.
 - **You can check.** The code is short, commented plain JavaScript with no build step.
 
@@ -57,7 +58,7 @@ You need Chrome 138 or newer on a computer.
 | --- | --- |
 | `web.whatsapp.com` | To start by itself on WhatsApp Web |
 | `activeTab`, `scripting` | To start on another site, only in the tab where you click the icon |
-| `storage` | To remember your language choices |
+| `storage` | To remember your language choices and the bubble's place |
 
 ## Languages
 

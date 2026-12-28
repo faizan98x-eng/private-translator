@@ -3,7 +3,8 @@
 //
 // PRIVACY: this file makes no network requests. Translation is done by Chrome's
 // built-in Translator and LanguageDetector, on this computer. Your text is never
-// saved. Only your language choices are saved, on this computer.
+// saved. Only your language choices and the bubble's place on the screen are
+// saved, on this computer.
 //
 // It never sends a message. You always press Send yourself.
 //
@@ -427,8 +428,12 @@
     if (seconds) statusTimer = setTimeout(() => setStatus(""), seconds * 1000);
   }
 
-  // Where you dragged the bubble to. Not saved: it resets when the page reloads.
+  // Where you dragged the bubble to: { x, y }. Saved, and used on every site.
   let moved = null;
+  async function loadPlace() {
+    const { bubble } = await chrome.storage.local.get("bubble");
+    if (!moved && Number.isFinite(bubble?.x) && Number.isFinite(bubble?.y)) moved = bubble;
+  }
 
   // Puts the bubble in place, always fully inside the window.
   function placeFloat(x, y) {
@@ -504,6 +509,11 @@
     placeFloat(moved.x, moved.y);
   });
   function stopDrag() {
+    if (drag && justDragged) {
+      const { left, top } = float.getBoundingClientRect();
+      moved = { x: left, y: top };
+      chrome.storage.local.set({ bubble: moved });
+    }
     drag = null;
     float.classList.remove("wt-dragging");
   }
@@ -682,5 +692,5 @@
     rememberBox(document.activeElement);
     document.addEventListener("focusin", (event) => rememberBox(event.composedPath()[0]), true);
   }
-  refreshSoon();
+  loadPlace().finally(refreshSoon);
 })();
