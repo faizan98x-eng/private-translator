@@ -9,7 +9,7 @@ data. Your text stays in your browser.
 
 Made by **faizan98x**. If it helps you, please give it a ⭐
 
-![Demo: English appears under Arabic and Chinese messages, then an English reply is turned into Arabic](docs/demo.gif)
+![Demo: English appears under Arabic and Chinese messages, then an English reply is turned into Arabic and its meaning is shown back in English](docs/demo.gif)
 
 *Illustration on a demo page, with made-up messages and translations.*
 
@@ -19,11 +19,12 @@ Made by **faizan98x**. If it helps you, please give it a ⭐
 
 - Shows your language under messages written in other languages. The original stays visible.
 - Type in your language and click the bubble. Your text changes to theirs.
+- **Meaning check:** see what the translated reply says in your own language before you send it.
 
 **On other websites** (click the toolbar icon to start it)
 
 - Select any text and click the bubble to read it in your language.
-- Type in a text box and click the bubble to translate what you wrote.
+- Type in a text box and click the bubble to translate what you wrote, with the same meaning check.
 
 It never sends a message for you. You check the translation and press Send yourself.
 
@@ -40,6 +41,8 @@ You need Chrome 138 or newer on a computer.
 ## Use
 
 - **文A bubble:** translate. Drag it anywhere you like. It stays there after a refresh.
+- **Meaning check:** appears after your reply is translated, and closes when you send or edit it.
+  Click the bubble again to bring it back.
 - **⚙ bubble, My language:** the language you read and write. It starts as English, and you
   can change it to any language below.
 - **⚙ bubble, My messages and Their messages:** choose languages, such as **English to Arabic** or **Chinese to English**,
@@ -76,6 +79,8 @@ Malay and Urdu are not available yet, because Chrome has no language pack for th
 ## Limits
 
 - Translations can be wrong. Check anything important.
+- The meaning check is also a translation. It helps you spot mistakes, but it can miss some, and
+  it can look a little odd when the reply is fine.
 - Very short messages can be detected as the wrong language.
 - It cannot run on Chrome's own pages, and may not work in some special editors, such as
   Google Docs.

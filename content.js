@@ -410,7 +410,7 @@
   async function saveMine(code) {
     mine = code;
     waiting.clear();
-    lastTranslation = "";
+    last = null;
     await chrome.storage.local.set({ mine });
   }
   mineButton.addEventListener("click", () => showTab(lists.mine.hidden ? "mine" : "reply"));
@@ -448,8 +448,10 @@
 
   // Shows a short message. It hides itself after "seconds", if given.
   let statusTimer = null;
+  let meaningTimer = null; // used by showMeaning
   function setStatus(text, seconds) {
     clearTimeout(statusTimer);
+    clearInterval(meaningTimer);
     status.textContent = text;
     status.hidden = !text;
     if (seconds) statusTimer = setTimeout(() => setStatus(""), seconds * 1000);
@@ -583,6 +585,7 @@
     try {
       await start();
       setStatus("");
+      if (stillInBox()) await showMeaning();
     } catch (error) {
       setStatus("Could not turn it on: " + error.message);
     }
@@ -606,7 +609,42 @@
 
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
   const tidy = (text) => text.replace(/\s+/g, " ").trim();
-  let lastTranslation = "";
+
+  // The last reply put in the box: { text, language }. Memory only, never saved.
+  let last = null;
+  function stillInBox() {
+    const messageBox = findMessageBox();
+    return Boolean(last && messageBox && tidy(readBox(messageBox)) === tidy(last.text));
+  }
+
+  // Meaning check: translates your reply back into your language, so you can see
+  // what it says before you send it. The message box is not changed.
+  async function showMeaning() {
+    const { text, language } = last;
+    const done = `Now in ${LANGUAGES[language]}. Check it, then press Send.`;
+    setStatus(done + "\nChecking the meaning...");
+    let meaning = "";
+    let problem = "";
+    try {
+      meaning = await translate(text, language, mine);
+    } catch (error) {
+      problem = error.message === NEEDS_CLICK
+        ? "To see what it says, click the Turn on button."
+        : "Chrome could not check the meaning.";
+    }
+    if (!stillInBox()) return setStatus(""); // you sent or changed it meanwhile
+    setStatus(problem ? done + "\n" + problem : done);
+    if (meaning) {
+      const label = make("div", "wt-meaning-label");
+      const words = make("div", "wt-meaning");
+      label.textContent = `What it says in ${LANGUAGES[mine]}:`;
+      words.dir = "auto";
+      words.textContent = meaning;
+      status.append(label, words);
+    }
+    // Close it once you send or edit the text, so it never describes other text.
+    meaningTimer = setInterval(() => { if (!stillInBox()) setStatus(""); }, 400);
+  }
 
   // Replaces the text in the message box so the page treats it as typed.
   // Returns true only if the box really contains the new text afterwards.
@@ -650,7 +688,7 @@
         ? `Type your message in ${LANGUAGES[mine]} first.`
         : `Select text to read it in ${LANGUAGES[mine]}, or type ${LANGUAGES[mine]} in a text box.`, 6);
     }
-    if (tidy(draft) === lastTranslation) return setStatus("Already translated.", 5);
+    if (stillInBox()) return showMeaning(); // already translated: show it again
     await updateChat();
     const language = replyLanguage();
     if (!language) {
@@ -668,8 +706,8 @@
       return setStatus("The chat or text changed, so nothing was replaced.", 6);
     }
     if (await replaceDraft(messageBox, translated)) {
-      lastTranslation = tidy(translated);
-      setStatus(`Now in ${LANGUAGES[language]}. Check it, then press Send.`, 6);
+      last = { text: translated, language };
+      await showMeaning();
     } else {
       setStatus("Could not fill the box. Check it, or copy this: " + translated);
     }
