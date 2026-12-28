@@ -1,0 +1,161 @@
+/* English text shown under a message */
+.wt-note {
+  margin-top: 4px;
+  padding: 4px 0 14px; /* the space below keeps clear of WhatsApp's time stamp */
+  border-top: 1px solid rgba(128, 128, 128, 0.4);
+  font-size: 12px;
+  line-height: 1.4;
+  opacity: 0.8;
+  white-space: pre-wrap;
+}
+
+/* The floating bubble. Its place on the page is set in content.js. */
+.wt-float {
+  position: fixed;
+  z-index: 2147483647;
+  width: 56px;
+  height: 56px;
+  color-scheme: light; /* stops WhatsApp's dark theme darkening the list */
+  font-family: "Segoe UI", system-ui, sans-serif;
+  font-size: 14px;
+}
+.wt-float [hidden] { display: none; }
+.wt-float button { border: 0; cursor: pointer; font-family: inherit; }
+.wt-float button:focus-visible { outline: 3px solid #53bdeb; outline-offset: 2px; }
+
+.wt-bubbles {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  user-select: none;
+}
+
+/* Glossy round bubbles: a bright spot at the top, a soft shade at the bottom */
+.wt-float .wt-main,
+.wt-float .wt-gear {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  cursor: grab;
+  transition: transform 0.35s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+.wt-float .wt-main {
+  inset: 0;
+  color: #fff;
+  font-size: 19px;
+  font-weight: 600;
+  background:
+    radial-gradient(ellipse 60% 34% at 42% 17%, rgba(255, 255, 255, 0.75), transparent),
+    linear-gradient(160deg, #14a37f, #075e54);
+  box-shadow:
+    0 8px 20px rgba(0, 60, 50, 0.45),
+    inset 0 -7px 12px rgba(0, 0, 0, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.3);
+}
+.wt-float .wt-gear {
+  top: -9px;
+  right: -9px;
+  width: 27px;
+  height: 27px;
+  color: #075e54;
+  font-size: 16px;
+  background: radial-gradient(circle at 35% 25%, #fff, #d3f3e9);
+  box-shadow: 0 2px 7px rgba(0, 0, 0, 0.35);
+}
+.wt-float .wt-main:hover { transform: scale(1.08); }
+.wt-float .wt-gear:hover { transform: scale(1.15) rotate(45deg); }
+.wt-float .wt-main:active,
+.wt-float .wt-gear:active { transform: scale(0.9); }
+.wt-dragging .wt-main,
+.wt-dragging .wt-gear { cursor: grabbing; }
+.wt-float .wt-main:disabled { animation: wt-pulse 0.9s ease-in-out infinite; }
+@keyframes wt-pulse { 50% { transform: scale(0.88); } }
+
+/* Messages and settings. They open up and to the left unless there is no room. */
+.wt-popups {
+  position: absolute;
+  right: 0;
+  bottom: 70px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  width: 260px;
+  pointer-events: none; /* the empty space here must not block WhatsApp */
+}
+.wt-popups > * { pointer-events: auto; animation: wt-pop 0.25s cubic-bezier(0.34, 1.6, 0.64, 1); }
+.wt-open-down .wt-popups { top: 70px; bottom: auto; }
+.wt-open-right .wt-popups { left: 0; right: auto; align-items: flex-start; }
+@keyframes wt-pop { from { opacity: 0; transform: scale(0.85); } }
+
+.wt-status,
+.wt-settings {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding: 12px 14px;
+  background: #fff;
+  color: #111b21;
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.wt-settings { width: 100%; font-weight: 600; }
+.wt-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px;
+  background: #e9f1ef;
+  border-radius: 14px;
+}
+.wt-float .wt-tab {
+  flex: 1;
+  padding: 7px 4px;
+  background: transparent;
+  color: #111b21;
+  border-radius: 11px;
+  font-size: 13px;
+}
+.wt-float .wt-tab[aria-pressed="true"] {
+  background: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.wt-list {
+  max-height: min(260px, 32vh);
+  margin-top: 8px;
+  overflow-y: auto;
+}
+.wt-float .wt-choice {
+  display: block;
+  width: 100%;
+  padding: 9px 12px;
+  background: #fff;
+  color: #111b21;
+  border-radius: 12px;
+  font-size: 14px;
+  text-align: left;
+}
+.wt-float .wt-choice:hover { background: #d9f5ec; }
+.wt-float .wt-choice[aria-pressed="true"] { background: #0b7a5f; color: #fff; }
+.wt-float .wt-choice[aria-pressed="true"]::after { content: " ✓"; }
+.wt-counts { margin-top: 8px; color: #54656f; font-size: 11px; font-weight: 400; }
+.wt-float .wt-credit { display: block; margin-top: 8px; color: #0b7a5f; font-size: 11px; font-weight: 400; text-decoration: none; }
+.wt-counts:empty { display: none; }
+.wt-status { max-height: 40vh; overflow-y: auto; white-space: pre-wrap; }
+.wt-float .wt-allow {
+  padding: 10px 16px;
+  background: #0b7a5f;
+  color: #fff;
+  border-radius: 20px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wt-float * { animation: none !important; transition: none !important; }
+}

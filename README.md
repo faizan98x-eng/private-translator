@@ -1,0 +1,90 @@
+<img src="icons/icon128.png" width="96" alt="Private Translator icon">
+
+# Private Translator
+
+**Translate chats and websites without giving your messages to anyone.**
+
+A free Chrome extension that uses the translator built into Chrome. We take none of your
+data. Your text stays in your browser.
+
+Made by **faizan98x**. If it helps you, please give it a ⭐
+
+![Private Translator in a chat, with English shown under Arabic and Chinese messages](docs/screenshot.png)
+
+*Illustration on a demo page, with made-up messages and translations.*
+
+## What it does
+
+**On WhatsApp Web** (starts by itself)
+
+- Shows English under messages written in other languages. The original stays visible.
+- Type in English and click the bubble. Your text changes to their language.
+
+**On other websites** (click the toolbar icon to start it)
+
+- Select any text and click the bubble to read it in English.
+- Type English in a text box and click the bubble to translate it.
+
+It never sends a message for you. You check the translation and press Send yourself.
+
+## Install
+
+You need Chrome 138 or newer on a computer.
+
+1. On this page, click **Code**, then **Download ZIP**, and unzip it.
+2. Open `chrome://extensions` in Chrome.
+3. Turn on **Developer mode** (top right).
+4. Click **Load unpacked** and choose the unzipped folder.
+5. Click the puzzle icon in Chrome's toolbar and pin **Private Translator**.
+
+## Use
+
+- **文A bubble:** translate. Drag it anywhere you like.
+- **⚙ bubble:** choose languages, such as **English to Arabic** or **Chinese to English**,
+  or let it detect the language. Each WhatsApp chat and each website keeps its own choice.
+- **Turn on button:** appears when Chrome needs one click before it downloads a language.
+
+## Privacy
+
+- **No data taken.** The extension has no server, no analytics and no network requests.
+- **Your text is never saved.**
+- **What is saved, only on your computer:** your language choices, stored under scrambled
+  codes instead of chat or site names, and the random value used to make those codes.
+- **Chrome itself** downloads language packs from the internet when they are first needed.
+- **You can check.** The code is short, commented plain JavaScript with no build step.
+
+| Permission | Why |
+| --- | --- |
+| `web.whatsapp.com` | To start by itself on WhatsApp Web |
+| `activeTab`, `scripting` | To start on another site, only in the tab where you click the icon |
+| `storage` | To remember your language choices |
+
+## Languages
+
+To and from English: Arabic, Bengali, Bulgarian, Chinese (Simplified and Traditional),
+Croatian, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian,
+Indonesian, Italian, Japanese, Kannada, Korean, Lithuanian, Marathi, Norwegian, Polish,
+Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, Tamil, Telugu, Thai,
+Turkish, Ukrainian and Vietnamese.
+
+Malay and Urdu are not available yet, because Chrome has no language pack for them.
+
+## Limits
+
+- Translations can be wrong. Check anything important.
+- Very short messages can be detected as the wrong language.
+- It cannot run on Chrome's own pages, and may not work in some special editors, such as
+  Google Docs.
+- WhatsApp sometimes changes its page, which can stop messages being found. The places to
+  fix are in the `PAGE` list in `content.js`.
+
+## ⚠️ Before you use it on WhatsApp Web
+
+This is an unofficial project. It is not made, approved or supported by WhatsApp or Google.
+WhatsApp's [terms](https://www.whatsapp.com/legal/terms-of-service) forbid modifying its
+service and allow it to suspend accounts. They do not mention browser extensions, but using
+this could put your account at risk. Use it at your own risk.
+
+## License
+
+[MIT](LICENSE): free to use, change and share.
