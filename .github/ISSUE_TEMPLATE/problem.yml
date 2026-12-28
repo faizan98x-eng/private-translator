@@ -1,0 +1,43 @@
+name: Something is not working
+description: Report a problem with Private Translator
+title: "[Problem] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "**This page is public.** Please do not include private messages, names or phone numbers, and hide them in screenshots."
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where did it happen?
+      options:
+        - WhatsApp Web
+        - Telegram Web (K version)
+        - Telegram Web (A version)
+        - Another website
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      placeholder: I clicked the bubble and...
+    validations:
+      required: true
+  - type: input
+    id: languages
+    attributes:
+      label: Which languages?
+      placeholder: English to Arabic
+  - type: input
+    id: versions
+    attributes:
+      label: Extension and Chrome versions
+      description: The extension version is on chrome://extensions. The Chrome version is on chrome://version.
+      placeholder: Extension 1.6, Chrome 159
+  - type: input
+    id: counts
+    attributes:
+      label: The "On screen" line
+      description: In a chat app, click ⚙ and copy the small line near the bottom.
+      placeholder: "On screen: 8 messages, 6 from them, 4 translated"

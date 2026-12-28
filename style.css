@@ -1,13 +1,16 @@
 /* Translation shown under a message */
 .wt-note {
+  clear: both;
   margin-top: 4px;
-  padding: 4px 0 14px; /* the space below keeps clear of WhatsApp's time stamp */
+  padding: 4px 0 14px; /* the space below keeps clear of the time stamp */
   border-top: 1px solid rgba(128, 128, 128, 0.4);
   font-size: 12px;
   line-height: 1.4;
   opacity: 0.8;
   white-space: pre-wrap;
 }
+
+.bubble-content > .wt-note { padding-left: 9px; padding-right: 9px; } /* Telegram K */
 
 /* The floating bubble. Its place on the page is set in content.js. */
 .wt-float {

@@ -8,7 +8,8 @@
 //
 // It never sends a message. You always press Send yourself.
 //
-// It starts by itself on WhatsApp Web, where it translates incoming messages.
+// It starts by itself on WhatsApp Web and Telegram Web, where it shows your
+// language under messages written in other languages.
 // On any other site it starts only when you click its toolbar icon. There it
 // translates text you select, and text you type.
 
@@ -20,26 +21,44 @@
 
   // ---------- 1. SETTINGS ----------
 
-  const ON_WHATSAPP = location.hostname === "web.whatsapp.com";
-
-  // Where things are on the WhatsApp page.
-  // If WhatsApp changes its layout, this is the first place to fix.
-  const PAGE = {
-    chat: "#main",
-    chatName: ["#main header [data-testid='conversation-info-header-chat-title']",
-      "#main header span[dir='auto']"], // tried in this order
-    messageBox: "#main footer [contenteditable='true'], #main [contenteditable='true'][role='textbox']",
-    message: "#main [data-id], #main .message-in, #main .message-out, #main [data-pre-plain-text^='[']",
-    messageText: ".selectable-text, [data-testid='selectable-text']",
-    bubble: "[data-pre-plain-text^='[']",
-    notAMessage: "[data-testid='system_message']", // such as the encryption notice
-    quote: "[role='button'], .quoted-mention, [data-testid*='quoted']",
-    // Signs that show who sent a message:
-    fromThem: ".message-in, [data-id^='false_'], [data-testid='tail-in'], [data-icon='tail-in']",
-    fromMe: ".message-out, [data-id^='true_'], [data-testid='tail-out'], [data-icon='tail-out'], " +
-      "[data-icon^='msg-check'], [data-icon^='msg-dblcheck'], [data-icon^='msg-time'], " +
-      "[data-testid^='msg-check'], [data-testid^='msg-dblcheck'], [data-testid^='msg-time']",
+  // Where things are on each chat app's page.
+  // If an app changes its layout, this is the first place to fix.
+  const CHAT_APPS = {
+    "web.whatsapp.com": {
+      chat: "#main",
+      chatName: ["#main header [data-testid='conversation-info-header-chat-title']",
+        "#main header span[dir='auto']"], // tried in this order
+      messageBox: "#main footer [contenteditable='true'], #main [contenteditable='true'][role='textbox']",
+      message: "#main [data-id], #main .message-in, #main .message-out, #main [data-pre-plain-text^='[']",
+      messageText: ".selectable-text, [data-testid='selectable-text']",
+      bubble: "[data-pre-plain-text^='[']",
+      notAMessage: "[data-testid='system_message']", // such as the encryption notice
+      quote: "[role='button'], .quoted-mention, [data-testid*='quoted']",
+      ignore: ".wt-note", // text that is not part of a message
+      // Signs that show who sent a message:
+      fromThem: ".message-in, [data-id^='false_'], [data-testid='tail-in'], [data-icon='tail-in']",
+      fromMe: ".message-out, [data-id^='true_'], [data-testid='tail-out'], [data-icon='tail-out'], " +
+        "[data-icon^='msg-check'], [data-icon^='msg-dblcheck'], [data-icon^='msg-time'], " +
+        "[data-testid^='msg-check'], [data-testid^='msg-dblcheck'], [data-testid^='msg-time']",
+    },
+    // Telegram has two web versions. In each line: first version K, then version A.
+    "web.telegram.org": {
+      chat: ".chat.active, #MiddleColumn",
+      messageBox: ".chat.active .chat-input .input-message-input[contenteditable='true'], " +
+        "#MiddleColumn #editable-message-text[contenteditable='true']",
+      message: ".chat.active .bubble[data-mid]:not(.service), #MiddleColumn .Message[data-message-id]",
+      messageText: ".message, .text-content",
+      bubble: ".message, .text-content",
+      notAMessage: ".service-msg",
+      quote: ".reply, .webpage, .EmbeddedMessage, .WebPage",
+      ignore: ".wt-note, .time, .reactions, .reply, .webpage, .code-header, .document, .audio, " +
+        ".MessageMeta, .Reactions, .FactCheck",
+      fromThem: ".is-in, .Message:not(.own)",
+      fromMe: ".is-out, .own",
+    },
   };
+  const PAGE = CHAT_APPS[location.hostname];
+  const ON_CHAT_APP = Boolean(PAGE);
 
   // Languages Chrome's translator supports. Malay is not one of them yet.
   const LANGUAGES = {
@@ -65,12 +84,12 @@
 
   // ---------- 2. READING THE PAGE ----------
 
-  // Text of an element, keeping line breaks and emoji (WhatsApp may use pictures
-  // for emoji). Leaves out anything this extension added.
+  // Text of an element, keeping line breaks and emoji (chat apps may use pictures
+  // for emoji). Leaves out the time and anything this extension added.
   function textOf(node) {
     if (node.nodeType === Node.TEXT_NODE) return node.data.replace(/[\u200b\ufeff]/g, "");
     if (node.nodeType !== Node.ELEMENT_NODE) return "";
-    if (node.classList.contains("wt-note")) return "";
+    if (node.matches(PAGE.ignore)) return "";
     if (node.tagName === "BR") return "\n";
     if (node.tagName === "IMG") return node.alt || "";
     const text = [...node.childNodes].map(textOf).join("");
@@ -78,7 +97,7 @@
     return text.replace(/\n$/, "") + (node.nextElementSibling ? "\n" : "");
   }
 
-  // The text box you last clicked in (used on other sites). Only ordinary text
+  // The text box you last clicked in (used outside chat apps). Only ordinary text
   // boxes count, so password and email fields are never touched.
   let lastBox = null;
   function rememberBox(element) {
@@ -88,14 +107,14 @@
   }
 
   function findMessageBox() {
-    if (ON_WHATSAPP) return document.querySelector(PAGE.messageBox);
+    if (ON_CHAT_APP) return document.querySelector(PAGE.messageBox);
     return lastBox?.isConnected ? lastBox : null;
   }
 
   // What is typed in a text box.
   function readBox(box) {
     if ("value" in box) return box.value.trim();
-    return (ON_WHATSAPP ? textOf(box) : box.innerText).trim();
+    return (ON_CHAT_APP ? textOf(box) : box.innerText).trim();
   }
 
   // Text you highlighted on the page to read, not text inside a text box.
@@ -110,7 +129,9 @@
 
   // On other sites the whole site counts as one "chat".
   function findChatName() {
-    if (!ON_WHATSAPP) return "site:" + location.hostname;
+    if (!ON_CHAT_APP) return "site:" + location.hostname;
+    // Telegram puts the open chat's number or name at the end of the page address.
+    if (!PAGE.chatName) return location.hash.length > 1 ? "telegram:" + location.hash.split("?")[0] : "";
     for (const place of PAGE.chatName) {
       const element = document.querySelector(place);
       if (element) return textOf(element).trim();
@@ -147,7 +168,7 @@
     const bubble = (element.closest(PAGE.bubble) ?? element).getBoundingClientRect();
     const panel = document.querySelector(PAGE.chat).getBoundingClientRect();
     const closerToLeft = bubble.left - panel.left < panel.right - bubble.right;
-    // In a right-to-left WhatsApp (such as Arabic menus) the sides are swapped.
+    // In a right-to-left page (such as Arabic menus) the sides are swapped.
     return closerToLeft === (getComputedStyle(document.documentElement).direction !== "rtl");
   }
 
@@ -267,7 +288,7 @@
     return lines.join("\n");
   }
 
-  // ---------- 5. INCOMING MESSAGES ----------
+  // ---------- 5. MESSAGES IN THE CHAT ----------
 
   // What we know about each message on screen. Memory only, never saved.
   const known = new WeakMap(); // message -> { text, guess, shown, note }
@@ -297,7 +318,15 @@
     return Object.keys(score).sort((a, b) => score[b] - score[a])[0] ?? "";
   }
 
-  async function translateIncoming() {
+  // Which language one of your own messages is in. When unsure, it only trusts the
+  // alphabet, so your short messages in your own language are left alone.
+  function chooseOwnSource(text, guess) {
+    if (guess.sure >= SURE) return guess.language !== mine && LANGUAGES[guess.language] ? guess.language : "";
+    const language = replyLanguage();
+    return NOT_LATIN.includes(language) && !/\p{Script=Latin}/u.test(text) ? language : "";
+  }
+
+  async function translateMessages() {
     // First work out the language of each message, newest first.
     const found = [];
     const messages = findMessages();
@@ -309,19 +338,20 @@
       if (info?.text !== text) {
         info?.note?.remove();
         const fromThem = isFromThem(message, element);
-        const guess = fromThem ? await detect(text) : null;
+        const guess = await detect(text);
         info = { text, fromThem, guess, shown: "", note: null };
         known.set(message, info);
       }
-      if (!info.fromThem) continue;
       found.push({ ...info, info, element });
     }
-    chat.detected = mainLanguage(found);
+    const theirs = found.filter(({ fromThem }) => fromThem);
+    chat.detected = mainLanguage(theirs);
     updateFloat();
 
-    // Then add the translation under each one.
-    for (const { info, element, text, guess } of found) {
-      const source = chooseSource(text, guess);
+    // Then add the translation under each one. Your own sent messages get one too,
+    // so you can still read what you said.
+    for (const { info, element, text, guess, fromThem } of found) {
+      const source = fromThem ? chooseSource(text, guess) : chooseOwnSource(text, guess);
       const target = mine;
       const result = source && `${source} to ${target}`;
       if (info.shown === result && (!info.note || info.note.isConnected)) continue;
@@ -348,9 +378,9 @@
     }
 
     // Shown at the bottom of the settings, to help find problems.
-    const translated = found.filter(({ info }) => info.note).length;
+    const translated = theirs.filter(({ info }) => info.note).length;
     setLabel(counts, `On screen: ${messages.length} messages, ` +
-      `${found.length} from them, ${translated} translated`);
+      `${theirs.length} from them, ${translated} translated`);
   }
 
   // ---------- 6. THE FLOATING BUBBLE AND ITS SETTINGS ----------
@@ -384,7 +414,7 @@
   translateButton.title = "Translate selected text, or what I typed (does not send). Drag to move.";
   translateButton.setAttribute("aria-label", "Translate");
   settingsButton.textContent = "⚙";
-  settingsButton.title = `Languages for this ${ON_WHATSAPP ? "chat" : "site"}`;
+  settingsButton.title = `Languages for this ${ON_CHAT_APP ? "chat" : "site"}`;
   settingsButton.setAttribute("aria-label", settingsButton.title);
 
   // Fills one list with a button per language. Labels are set in updateFloat.
@@ -443,7 +473,7 @@
   bubbles.append(translateButton, settingsButton);
   popups.append(status, allowButton, settings);
   float.append(bubbles, popups);
-  // Keep key presses here from reaching WhatsApp.
+  // Keep key presses here from reaching the page.
   float.addEventListener("keydown", (event) => event.stopPropagation());
 
   // Shows a short message. It hides itself after "seconds", if given.
@@ -480,16 +510,16 @@
     if (element.textContent !== text) element.textContent = text;
   }
 
-  // Shows the bubble (on WhatsApp, only when a chat is open) and matches it to
+  // Shows the bubble (in a chat app, only when a chat is open) and matches it to
   // that chat or site.
   let hidden = false; // the toolbar icon switches this
   function updateFloat() {
     const messageBox = findMessageBox();
-    if (hidden || (ON_WHATSAPP && !messageBox)) return float.remove();
+    if (hidden || (ON_CHAT_APP && !messageBox)) return float.remove();
     if (!float.isConnected) document.body.append(float);
     if (moved) {
       placeFloat(moved.x, moved.y);
-    } else if (!ON_WHATSAPP) {
+    } else if (!ON_CHAT_APP) {
       placeFloat(window.innerWidth - 90, window.innerHeight - 100);
     } else {
       // Starting place: just above the message box, on the right.
@@ -575,6 +605,8 @@
   document.addEventListener("pointerdown", (event) => {
     if (float.contains(event.target)) return;
     settings.hidden = true;
+    // Clicking in the message box keeps the meaning check open.
+    if (stillInBox() && findMessageBox().contains(event.target)) return;
     if (!translateButton.disabled) setStatus("");
   }, true);
 
@@ -603,7 +635,7 @@
     if (!source) {
       return setStatus(`This looks like ${LANGUAGES[mine]} already. If not, choose the language under ⚙, Their messages.`, 8);
     }
-    if (!ON_WHATSAPP) chat.detected = source;
+    if (!ON_CHAT_APP) chat.detected = source;
     setStatus(await translate(text, source, mine));
   }
 
@@ -684,7 +716,7 @@
     const draft = messageBox ? readBox(messageBox) : "";
     const chatName = findChatName();
     if (!draft) {
-      return setStatus(ON_WHATSAPP
+      return setStatus(ON_CHAT_APP
         ? `Type your message in ${LANGUAGES[mine]} first.`
         : `Select text to read it in ${LANGUAGES[mine]}, or type ${LANGUAGES[mine]} in a text box.`, 6);
     }
@@ -741,7 +773,7 @@
     try {
       await updateChat();
       updateFloat();
-      if (ON_WHATSAPP) await translateIncoming();
+      if (ON_CHAT_APP) await translateMessages();
     } catch (error) {
       if (error.message !== NEEDS_CLICK) setStatus("Problem: " + error.message);
     }
@@ -760,7 +792,7 @@
     refreshSoon();
   };
 
-  if (ON_WHATSAPP) {
+  if (ON_CHAT_APP) {
     new MutationObserver(refreshSoon).observe(document.body, {
       childList: true, subtree: true, characterData: true,
     });

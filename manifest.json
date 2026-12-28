@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Private Translator",
-  "version": "1.5",
+  "version": "1.6",
   "description": "We take none of your data: your text stays in your browser. Free private translation for chats and websites. Made by faizan98x.",
   "homepage_url": "https://github.com/faizan98x-eng/private-translator",
   "icons": {
@@ -16,7 +16,7 @@
   "background": { "service_worker": "background.js" },
   "content_scripts": [
     {
-      "matches": ["https://web.whatsapp.com/*"],
+      "matches": ["https://web.whatsapp.com/*", "https://web.telegram.org/*"],
       "js": ["content.js"],
       "css": ["style.css"]
     }
