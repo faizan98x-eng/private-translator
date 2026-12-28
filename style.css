@@ -1,4 +1,4 @@
-/* English text shown under a message */
+/* Translation shown under a message */
 .wt-note {
   margin-top: 4px;
   padding: 4px 0 14px; /* the space below keeps clear of WhatsApp's time stamp */
@@ -19,7 +19,7 @@
   font-family: "Segoe UI", system-ui, sans-serif;
   font-size: 14px;
 }
-.wt-float [hidden] { display: none; }
+.wt-float [hidden] { display: none !important; }
 .wt-float button { border: 0; cursor: pointer; font-family: inherit; }
 .wt-float button:focus-visible { outline: 3px solid #53bdeb; outline-offset: 2px; }
 
@@ -104,6 +104,18 @@
   user-select: text;
 }
 .wt-settings { width: 100%; font-weight: 600; }
+.wt-float .wt-mine {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: #d9f5ec;
+  color: #075e54;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
 .wt-tabs {
   display: flex;
   gap: 4px;

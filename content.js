@@ -44,7 +44,7 @@
   // Languages Chrome's translator supports. Malay is not one of them yet.
   const LANGUAGES = {
     // Most used first:
-    ar: "Arabic", zh: "Chinese (Simplified)", "zh-Hant": "Chinese (Traditional)",
+    en: "English", ar: "Arabic", zh: "Chinese (Simplified)", "zh-Hant": "Chinese (Traditional)",
     // The rest, A to Z:
     bn: "Bengali", bg: "Bulgarian", hr: "Croatian", cs: "Czech", da: "Danish",
     nl: "Dutch", fi: "Finnish", fr: "French", de: "German", el: "Greek",
@@ -153,6 +153,16 @@
 
   // ---------- 3. SAVED LANGUAGE CHOICES ----------
 
+  // The language you read and write. The same for every chat and site.
+  let mine = "en";
+  async function loadMine() {
+    const saved = (await chrome.storage.local.get("mine")).mine;
+    if (LANGUAGES[saved]) mine = saved;
+  }
+
+  // A language only counts as "theirs" if it is not your own.
+  const notMine = (code) => (code === mine ? "" : code);
+
   // Current chat.
   // "choice":   language you picked for their messages, "" = detect it.
   // "reply":    language you picked for your own messages, "" = same as theirs.
@@ -175,7 +185,8 @@
   const storagePlace = (key, setting) => (setting === "reply" ? key + ":reply" : key);
 
   // The language your own messages are translated into.
-  const replyLanguage = () => chat.reply || chat.choice || chat.detected;
+  const replyLanguage = () =>
+    notMine(chat.reply) || notMine(chat.choice) || notMine(chat.detected);
 
   // Notices when you open another chat, and loads your choice for it.
   async function updateChat() {
@@ -246,9 +257,8 @@
 
   // Translates line by line, so line breaks stay where they were.
   async function translate(text, from, to) {
-    const name = LANGUAGES[from] ?? LANGUAGES[to];
     const translator = await openTool(
-      from === "en" ? `English to ${name}` : `${name} to English`,
+      `${LANGUAGES[from]} to ${LANGUAGES[to]}`,
       Translator, { sourceLanguage: from, targetLanguage: to });
     const lines = [];
     for (const line of text.split("\n")) {
@@ -265,13 +275,15 @@
   // Which language to translate a message from. "" means leave it alone.
   function chooseSource(text, guess) {
     const sure = guess.sure >= SURE;
-    if (sure && guess.language === "en") return "";
+    if (sure && guess.language === mine) return "";
     if (sure && LANGUAGES[guess.language]) return guess.language;
     if (sure && !chat.choice) return text.length >= 20 ? UNSUPPORTED : "";
     // Not sure (often a short message): use the chat's language.
-    const language = chat.choice || chat.detected;
+    const language = notMine(chat.choice) || notMine(chat.detected);
     const onlyLatin = !/[^\p{Script=Latin}\P{L}]/u.test(text);
     if (onlyLatin && NOT_LATIN.includes(language)) return ""; // such as "ok"
+    const noLatin = !/\p{Script=Latin}/u.test(text);
+    if (noLatin && !NOT_LATIN.includes(language)) return ""; // the reverse
     return language;
   }
 
@@ -279,7 +291,7 @@
   function mainLanguage(messages) {
     const score = {};
     for (const { text, guess } of messages) {
-      if (guess.sure < SURE || !LANGUAGES[guess.language]) continue;
+      if (guess.sure < SURE || !LANGUAGES[guess.language] || guess.language === mine) continue;
       score[guess.language] = (score[guess.language] ?? 0) + guess.sure * Math.min(text.length, 50);
     }
     return Object.keys(score).sort((a, b) => score[b] - score[a])[0] ?? "";
@@ -307,29 +319,31 @@
     chat.detected = mainLanguage(found);
     updateFloat();
 
-    // Then add the English text under each one.
+    // Then add the translation under each one.
     for (const { info, element, text, guess } of found) {
       const source = chooseSource(text, guess);
-      if (info.shown === source && (!info.note || info.note.isConnected)) continue;
+      const target = mine;
+      const result = source && `${source} to ${target}`;
+      if (info.shown === result && (!info.note || info.note.isConnected)) continue;
       info.note?.remove();
       info.note = null;
-      let english = "";
+      let translated = "";
       if (source === UNSUPPORTED) {
-        english = "(Chrome cannot translate this language yet)";
+        translated = "(Chrome cannot translate this language yet)";
       } else if (source) {
         try {
-          english = await translate(text, source, "en");
+          translated = await translate(text, source, target);
         } catch (error) {
           if (error.message === NEEDS_CLICK) continue; // a "Turn on" button appears
-          english = "(Could not translate this message)";
+          translated = "(Could not translate this message)";
         }
       }
-      info.shown = source;
-      if (!english || english.trim() === text) continue;
+      info.shown = result;
+      if (!translated || translated.trim() === text) continue;
       info.note = document.createElement("div");
       info.note.className = "wt-note";
-      info.note.dir = "ltr";
-      info.note.textContent = english;
+      info.note.dir = "auto";
+      info.note.textContent = translated;
       element.after(info.note);
     }
 
@@ -356,7 +370,10 @@
   const allowButton = make("button", "wt-allow");      // shown when Chrome needs a click
   const settings = make("div", "wt-settings");
   const tabs = make("div", "wt-tabs");                 // "My messages" / "Their messages"
-  const lists = { reply: make("div", "wt-list"), choice: make("div", "wt-list") };
+  const mineButton = make("button", "wt-mine");        // opens the "My language" list
+  const lists = {
+    reply: make("div", "wt-list"), choice: make("div", "wt-list"), mine: make("div", "wt-list"),
+  };
 
   const counts = make("div", "wt-counts");             // how many messages were found
 
@@ -364,20 +381,20 @@
   status.hidden = true;
   settings.hidden = true;
   translateButton.textContent = "文A";
-  translateButton.title = "Translate selected text, or my English (does not send). Drag to move.";
+  translateButton.title = "Translate selected text, or what I typed (does not send). Drag to move.";
   translateButton.setAttribute("aria-label", "Translate");
   settingsButton.textContent = "⚙";
   settingsButton.title = `Languages for this ${ON_WHATSAPP ? "chat" : "site"}`;
   settingsButton.setAttribute("aria-label", settingsButton.title);
 
-  // Fills one list: an automatic choice first, then one button per language.
-  function fillList(setting, label) {
-    for (const code of ["", ...Object.keys(LANGUAGES)]) {
+  // Fills one list with a button per language. Labels are set in updateFloat.
+  function fillList(setting, codes) {
+    for (const code of codes) {
       const button = make("button", "wt-choice");
       button.dataset.code = code;
-      if (code) button.textContent = label(LANGUAGES[code]);
       button.addEventListener("click", async () => {
-        await saveChoice(setting, code);
+        if (setting === "mine") await saveMine(code);
+        else await saveChoice(setting, code);
         settings.hidden = true;
         setStatus("");
         refreshSoon();
@@ -385,8 +402,18 @@
       lists[setting].append(button);
     }
   }
-  fillList("reply", (name) => `English to ${name}`);
-  fillList("choice", (name) => `${name} to English`);
+  const codes = Object.keys(LANGUAGES);
+  fillList("reply", ["", ...codes]); // "" is the automatic choice
+  fillList("choice", ["", ...codes]);
+  fillList("mine", codes);
+
+  async function saveMine(code) {
+    mine = code;
+    waiting.clear();
+    lastTranslation = "";
+    await chrome.storage.local.set({ mine });
+  }
+  mineButton.addEventListener("click", () => showTab(lists.mine.hidden ? "mine" : "reply"));
 
   // Two tabs, one for each direction.
   for (const [setting, label] of [["reply", "My messages"], ["choice", "Their messages"]]) {
@@ -412,7 +439,7 @@
   credit.target = "_blank";
   credit.rel = "noopener noreferrer";
 
-  settings.append(settingsButton.title, tabs, lists.reply, lists.choice, counts, credit);
+  settings.append(settingsButton.title, mineButton, tabs, lists.reply, lists.choice, lists.mine, counts, credit);
   bubbles.append(translateButton, settingsButton);
   popups.append(status, allowButton, settings);
   float.append(bubbles, popups);
@@ -468,16 +495,27 @@
       placeFloat(window.innerWidth - 136, box.top - 72);
     }
 
-    // Tick the current choices, and say what the automatic ones mean right now.
+    // Label each choice, tick the current one, and hide your own language.
+    const my = LANGUAGES[mine];
+    const labels = {
+      reply: (name) => `${my} to ${name}`,
+      choice: (name) => `${name} to ${my}`,
+      mine: (name) => name,
+    };
+    setLabel(mineButton, `My language: ${my} ▾`);
     for (const [setting, list] of Object.entries(lists)) {
+      const current = setting === "mine" ? mine : notMine(chat[setting]);
       for (const button of list.children) {
-        const chosen = String(button.dataset.code === chat[setting]);
+        const { code } = button.dataset;
+        if (code) setLabel(button, labels[setting](LANGUAGES[code]));
+        button.hidden = setting !== "mine" && code === mine;
+        const chosen = String(code === current);
         if (button.getAttribute("aria-pressed") !== chosen) button.setAttribute("aria-pressed", chosen);
       }
     }
     const inBrackets = (code) => (code ? ` (${LANGUAGES[code]})` : "");
-    setLabel(lists.reply.firstChild, "Same as theirs" + inBrackets(chat.choice || chat.detected));
-    setLabel(lists.choice.firstChild, "Detect language" + inBrackets(chat.detected));
+    setLabel(lists.reply.firstChild, "Same as theirs" + inBrackets(notMine(chat.choice) || notMine(chat.detected)));
+    setLabel(lists.choice.firstChild, "Detect language" + inBrackets(notMine(chat.detected)));
 
     const [next] = waiting.keys();
     allowButton.hidden = !next;
@@ -554,16 +592,16 @@
 
   // ---------- 7. TRANSLATING WHEN YOU CLICK THE BUBBLE ----------
 
-  // Shows English for text you selected. The page itself is not changed.
+  // Shows text you selected in your language. The page itself is not changed.
   async function translateSelection(text) {
     setStatus("Translating...");
     const source = chooseSource(text, await detect(text));
     if (source === UNSUPPORTED) return setStatus("Chrome cannot translate this language yet.", 6);
     if (!source) {
-      return setStatus("This looks like English already. If not, choose the language under ⚙, Their messages.", 8);
+      return setStatus(`This looks like ${LANGUAGES[mine]} already. If not, choose the language under ⚙, Their messages.`, 8);
     }
     if (!ON_WHATSAPP) chat.detected = source;
-    setStatus(await translate(text, source, "en"));
+    setStatus(await translate(text, source, mine));
   }
 
   const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -609,8 +647,8 @@
     const chatName = findChatName();
     if (!draft) {
       return setStatus(ON_WHATSAPP
-        ? "Type your message in English first."
-        : "Select text to read it in English, or type English in a text box.", 6);
+        ? `Type your message in ${LANGUAGES[mine]} first.`
+        : `Select text to read it in ${LANGUAGES[mine]}, or type ${LANGUAGES[mine]} in a text box.`, 6);
     }
     if (tidy(draft) === lastTranslation) return setStatus("Already translated.", 5);
     await updateChat();
@@ -622,7 +660,7 @@
     }
 
     setStatus("Translating...");
-    const translated = await translate(draft, "en", language);
+    const translated = await translate(draft, mine, language);
 
     // Stop if you changed chat or kept typing in the meantime.
     if (findChatName() !== chatName || findMessageBox() !== messageBox ||
@@ -692,5 +730,5 @@
     rememberBox(document.activeElement);
     document.addEventListener("focusin", (event) => rememberBox(event.composedPath()[0]), true);
   }
-  loadPlace().finally(refreshSoon);
+  Promise.all([loadPlace(), loadMine()]).finally(refreshSoon);
 })();

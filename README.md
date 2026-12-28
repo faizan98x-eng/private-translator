@@ -9,7 +9,7 @@ data. Your text stays in your browser.
 
 Made by **faizan98x**. If it helps you, please give it a ⭐
 
-![Private Translator in a chat, with English shown under Arabic and Chinese messages](docs/screenshot.png)
+![Demo: English appears under Arabic and Chinese messages, then an English reply is turned into Arabic](docs/demo.gif)
 
 *Illustration on a demo page, with made-up messages and translations.*
 
@@ -17,13 +17,13 @@ Made by **faizan98x**. If it helps you, please give it a ⭐
 
 **On WhatsApp Web** (starts by itself)
 
-- Shows English under messages written in other languages. The original stays visible.
-- Type in English and click the bubble. Your text changes to their language.
+- Shows your language under messages written in other languages. The original stays visible.
+- Type in your language and click the bubble. Your text changes to theirs.
 
 **On other websites** (click the toolbar icon to start it)
 
-- Select any text and click the bubble to read it in English.
-- Type English in a text box and click the bubble to translate it.
+- Select any text and click the bubble to read it in your language.
+- Type in a text box and click the bubble to translate what you wrote.
 
 It never sends a message for you. You check the translation and press Send yourself.
 
@@ -40,7 +40,9 @@ You need Chrome 138 or newer on a computer.
 ## Use
 
 - **文A bubble:** translate. Drag it anywhere you like. It stays there after a refresh.
-- **⚙ bubble:** choose languages, such as **English to Arabic** or **Chinese to English**,
+- **⚙ bubble, My language:** the language you read and write. It starts as English, and you
+  can change it to any language below.
+- **⚙ bubble, My messages and Their messages:** choose languages, such as **English to Arabic** or **Chinese to English**,
   or let it detect the language. Each WhatsApp chat and each website keeps its own choice.
 - **Turn on button:** appears when Chrome needs one click before it downloads a language.
 
@@ -62,11 +64,12 @@ You need Chrome 138 or newer on a computer.
 
 ## Languages
 
-To and from English: Arabic, Bengali, Bulgarian, Chinese (Simplified and Traditional),
+Arabic, Bengali, Bulgarian, Chinese (Simplified and Traditional),
 Croatian, Czech, Danish, Dutch, Finnish, French, German, Greek, Hebrew, Hindi, Hungarian,
 Indonesian, Italian, Japanese, Kannada, Korean, Lithuanian, Marathi, Norwegian, Polish,
 Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Swedish, Tamil, Telugu, Thai,
-Turkish, Ukrainian and Vietnamese.
+Turkish, Ukrainian and Vietnamese, as well as English. Chrome decides which pairs are
+available, so a few pairs without English may not work.
 
 Malay and Urdu are not available yet, because Chrome has no language pack for them.
 
